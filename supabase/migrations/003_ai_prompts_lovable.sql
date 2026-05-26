@@ -1,0 +1,30 @@
+alter table public.agency_settings
+  add column if not exists ai_provider text default 'gemini',
+  add column if not exists ai_model text default 'gemini-1.5-flash',
+  add column if not exists ai_temperature numeric default 0.7,
+  add column if not exists lead_enrichment_prompt text,
+  add column if not exists site_idea_prompt text,
+  add column if not exists lovable_prompt_template text,
+  add column if not exists lovable_webhook_url text,
+  add column if not exists lovable_webhook_secret text,
+  add column if not exists brand_tone text,
+  add column if not exists design_reference_url text default 'https://www.spylt.com/';
+
+alter table public.lead_enrichments
+  add column if not exists instagram_profile_url text,
+  add column if not exists instagram_username text,
+  add column if not exists instagram_bio text,
+  add column if not exists instagram_followers integer,
+  add column if not exists instagram_posts_count integer,
+  add column if not exists instagram_external_url text,
+  add column if not exists responsible_name text,
+  add column if not exists responsible_role text,
+  add column if not exists responsible_phone text,
+  add column if not exists responsible_email text,
+  add column if not exists manual_notes text,
+  add column if not exists site_ideas_json jsonb default '{}'::jsonb,
+  add column if not exists lovable_prompt text,
+  add column if not exists lovable_payload_json jsonb default '{}'::jsonb,
+  add column if not exists lovable_status text,
+  add column if not exists lovable_response_json jsonb default '{}'::jsonb,
+  add column if not exists updated_at timestamptz not null default now();

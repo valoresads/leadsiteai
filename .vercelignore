@@ -1,0 +1,14 @@
+# Arquivos a serem ignorados no deploy Vercel
+node_modules
+.next
+coverage
+.env*.local
+.vscode
+.github
+*.log
+*.lock
+TODO.md
+progress.txt
+.cursorrules
+.DS_Store
+Thumbs.db

@@ -1,0 +1,28 @@
+﻿const fs = require('fs');
+const { createClient } = require('@supabase/supabase-js');
+const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split(/\r?\n/).filter(Boolean).map((line) => line.split(/=(.*)/s).slice(0, 2)));
+const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
+const anon = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+const email = 'teste@leadsite.ai';
+const password = 'Leadsite123!';
+(async () => {
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const userId = created.data.user?.id || (await admin.auth.admin.listUsers()).data.users.find((u) => u.email === email)?.id;
+  if (!userId) throw new Error(created.error?.message || 'Could not create/find user');
+  const signed = await anon.auth.signInWithPassword({ email, password });
+  if (signed.error) throw signed.error;
+  const campaign = await anon.from('search_campaigns').insert({ user_id: userId, category: 'dentista', city: 'Campinas', state: 'SP', radius: 5, max_results: 3, status: 'running', filters: { mode: 'todos' } }).select('id').single();
+  if (campaign.error) throw campaign.error;
+  const searched = await anon.functions.invoke('search-places', { body: { campaign_id: campaign.data.id, category: 'dentista', city: 'Campinas', state: 'SP', radius: 5, max_results: 3 } });
+  if (searched.error) throw searched.error;
+  await anon.from('search_campaigns').update({ status: 'completed' }).eq('id', campaign.data.id);
+  const leads = await anon.from('leads').select('*').eq('campaign_id', campaign.data.id).limit(1);
+  if (leads.error) throw leads.error;
+  if (!leads.data.length) throw new Error('No leads returned from Google Places');
+  const lead = leads.data[0];
+  const enriched = await anon.functions.invoke('enrich-lead', { body: { lead_id: lead.id } });
+  if (enriched.error) throw enriched.error;
+  const generated = await anon.functions.invoke('generate-site', { body: { lead_id: lead.id } });
+  if (generated.error) throw generated.error;
+  console.log(JSON.stringify({ campaign_id: campaign.data.id, lead_id: lead.id, business_name: lead.business_name, preview: `/preview/${generated.data.site.slug}` }, null, 2));
+})();
